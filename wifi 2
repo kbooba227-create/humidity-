@@ -1,0 +1,48 @@
+
+#include <WiFi.h>
+#include <WebServer.h>
+
+const char* ssid = "NOM_WIFI";
+const char* password = "MOT_DE_PASSE";
+
+WebServer server(80);
+
+void handleRoot() {
+  String page = "<!DOCTYPE html><html><head>";
+  page += "<meta name='viewport' content='width=device-width, initial-scale=1'>";
+  page += "<title>Mon ESP32</title></head>";
+  page += "<body style='font-family:Arial;text-align:center;background:#eaf2f8;padding:40px'>";
+  page += "<h1>ESP32 CONNECTE !</h1>";
+  page += "<h2>Mon serveur fonctionne</h2>";
+  page += "<p>Connexion WiFi reussie</p>";
+  page += "<p>Bienvenue sur mon ESP32</p>";
+  page += "</body></html>";
+
+  server.send(200, "text/html", page);
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  WiFi.begin(ssid, password);
+
+  Serial.print("Connexion WiFi");
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println("\nConnecte !");
+  Serial.print("Adresse IP ESP32 : ");
+  Serial.println(WiFi.localIP());
+
+  server.on("/", handleRoot);
+  server.begin();
+
+  Serial.println("Serveur web demarre !");
+}
+
+void loop() {
+  server.handleClient();
+}
