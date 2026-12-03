@@ -1,0 +1,21 @@
+#include <WiFi.h>
+
+void setup() {
+  Serial.begin(115200);
+
+  WiFi.begin("NOM_WIFI", "MOT_DE_PASSE");
+
+  Serial.print("Connexion WiFi");
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println("\nConnecte !");
+  Serial.print("Adresse IP ESP32 : ");
+  Serial.println(WiFi.localIP());
+}
+
+void loop() {
+}
