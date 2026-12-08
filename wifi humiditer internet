@@ -1,0 +1,71 @@
+
+#include <WiFi.h>
+#include <WebServer.h>
+#include "DHT.h"
+
+#define DHTPIN 4
+#define DHTTYPE DHT11
+
+DHT dht(DHTPIN, DHTTYPE);
+
+const char* ssid = "NOM_WIFI";
+const char* password = "MOT_DE_PASSE";
+
+WebServer server(80);
+
+void handleRoot() {
+  float temperature = dht.readTemperature();
+  float humidite = dht.readHumidity();
+
+  String page = "<!DOCTYPE html><html><head>";
+  page += "<meta name='viewport' content='width=device-width, initial-scale=1'>";
+  page += "<meta http-equiv='refresh' content='5'>";
+  page += "<title>Station Meteo</title></head>";
+
+  page += "<body style='font-family:Arial;text-align:center;padding:30px'>";
+
+  page += "<h1>MA STATION METEO</h1>";
+
+  if (isnan(temperature) || isnan(humidite)) {
+    page += "<h2>Erreur de lecture du capteur</h2>";
+  } else {
+    page += "<h2>Temperature</h2>";
+    page += "<h1>" + String(temperature, 1) + " &deg;C</h1>";
+
+    page += "<h2>Humidite</h2>";
+    page += "<h1>" + String(humidite, 1) + " %</h1>";
+  }
+
+  page += "<p>ESP32 connecte</p>";
+  page += "<p>Actualisation toutes les 5 secondes</p>";
+  page += "</body></html>";
+
+  server.send(200, "text/html", page);
+}
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+
+  WiFi.begin(ssid, password);
+
+  Serial.print("Connexion WiFi");
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println("\nConnecte !");
+  Serial.print("Adresse IP ESP32 : ");
+  Serial.println(WiFi.localIP());
+
+  server.on("/", handleRoot);
+  server.begin();
+
+  Serial.println("Serveur web demarre !");
+}
+
+void loop() {
+  server.handleClient();
+}
