@@ -1,0 +1,87 @@
+
+#include <WiFi.h>
+#include <WebServer.h>
+#include "DHT.h"
+
+#define DHTPIN 4
+#define DHTTYPE DHT11
+
+#define PRESSURE_PIN 35
+#define LIGHT_PIN 34
+
+DHT dht(DHTPIN, DHTTYPE);
+
+const char* ssid = "NOM_WIFI";
+const char* password = "MOT_DE_PASSE";
+
+WebServer server(80);
+
+void handleRoot() {
+  float temperature = dht.readTemperature();
+  float humidite = dht.readHumidity();
+
+  float voltage = analogReadMilliVolts(PRESSURE_PIN) / 1000.0;
+  voltage = voltage * 1.5;
+
+  float pression = (voltage / 5.0 + 0.04) / 0.004;
+
+  int luminositeBrute = analogRead(LIGHT_PIN);
+  int luminosite = map(luminositeBrute, 0, 4095, 0, 100);
+  luminosite = constrain(luminosite, 0, 100);
+
+  String page = "<!DOCTYPE html><html><head>";
+  page += "<meta name='viewport' content='width=device-width, initial-scale=1'>";
+  page += "<meta http-equiv='refresh' content='5'>";
+  page += "<title>Station Meteo</title></head>";
+  page += "<body style='font-family:Arial;text-align:center;padding:20px'>";
+  page += "<h1>MA STATION METEO</h1>";
+
+  if (isnan(temperature) || isnan(humidite)) {
+    page += "<h2>Erreur DHT11</h2>";
+  } else {
+    page += "<h2>Temperature</h2>";
+    page += "<h1>" + String(temperature, 1) + " &deg;C</h1>";
+
+    page += "<h2>Humidite</h2>";
+    page += "<h1>" + String(humidite, 1) + " %</h1>";
+  }
+
+  page += "<h2>Pression atmospherique</h2>";
+  page += "<h1>" + String(pression, 1) + " kPa</h1>";
+
+  page += "<h2>Luminosite</h2>";
+  page += "<h1>" + String(luminosite) + " %</h1>";
+
+  page += "<p>Actualisation toutes les 5 secondes</p>";
+  page += "</body></html>";
+
+  server.send(200, "text/html", page);
+}
+
+void setup() {
+  Serial.begin(115200);
+
+  dht.begin();
+
+  analogReadResolution(12);
+
+  WiFi.begin(ssid, password);
+
+  Serial.print("Connexion WiFi");
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println("\nConnecte !");
+  Serial.print("Adresse IP ESP32 : ");
+  Serial.println(WiFi.localIP());
+
+  server.on("/", handleRoot);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
