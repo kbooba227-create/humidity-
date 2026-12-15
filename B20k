@@ -1,0 +1,53 @@
+
+#include <WiFi.h>
+#include <WebServer.h>
+
+#define POT_PIN 34
+
+const char* ssid = "NOM_WIFI";
+const char* password = "MOT_DE_PASSE";
+
+WebServer server(80);
+
+void handleRoot() {
+  int valeur = analogRead(POT_PIN);
+  int pourcentage = map(valeur, 0, 4095, 0, 100);
+
+  String page = "<!DOCTYPE html><html><head>";
+  page += "<meta name='viewport' content='width=device-width, initial-scale=1'>";
+  page += "<meta http-equiv='refresh' content='2'>";
+  page += "<title>Potentiometre B20K</title></head>";
+  page += "<body style='font-family:Arial;text-align:center;padding:30px'>";
+  page += "<h1>CAPTEUR B20K</h1>";
+  page += "<h2>Valeur analogique</h2>";
+  page += "<h1>" + String(valeur) + " / 4095</h1>";
+  page += "<h2>Pourcentage</h2>";
+  page += "<h1>" + String(pourcentage) + " %</h1>";
+  page += "<p>Actualisation toutes les 2 secondes</p>";
+  page += "</body></html>";
+
+  server.send(200, "text/html", page);
+}
+
+void setup() {
+  Serial.begin(115200);
+  analogReadResolution(12);
+
+  WiFi.begin(ssid, password);
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println("\nWiFi connecte !");
+  Serial.print("Adresse du site : http://");
+  Serial.println(WiFi.localIP());
+
+  server.on("/", handleRoot);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
